@@ -86,3 +86,43 @@ Runs PostgreSQL + Redis + 2 Node API/WS instances (`api-1` with simulator enable
 1. Push repo to GitHub.
 2. Connect on Render using `render.yaml` (or deploy `Dockerfile` on Railway/Fly.io).
 3. Set `JWT_SECRET`, `DATABASE_URL` (PostgreSQL), `ADMIN_EMAIL` + `ADMIN_PASSWORD`, and optional `GEMINI_API_KEY` / `GROQ_API_KEY`.
+
+**Live Deployment:** https://krikbuzz-live-gmw2.onrender.com
+
+---
+
+## Test Logins & Auth Verification
+
+- **Fan Account (Self-Service):** Click **Sign In → Sign Up** on the live app to create a Fan account (public signup strictly enforces `role: "fan"`). Re-registering with an existing email returns `HTTP 409` with a one-click **Switch to Log In** prompt.
+- **Demo Fan Account (for quick testing):** Sign up any fresh email or test duplicate-email protection directly in the modal.
+- **Admin Account (RBAC Testing):** Public registration cannot elevate privileges (`403` on `/api/matches/:id/simulate` for fans). In deployments, an admin account is seeded strictly from server-side environment variables (`ADMIN_EMAIL` and `ADMIN_PASSWORD` — never committed to source control).
+
+---
+
+## Feature Status Matrix
+
+| Requirement | Status | Verification |
+|---|---|---|
+| **M1** Auth & Role-Based Access (`fan` / `admin`) | ✅ Implemented & Live | JWT + bcrypt, `409` duplicate guard, `403` fan guard on `/simulate`, tested in `contract.test.ts` |
+| **M2** Live Feed, Scorecard & `demo` Simulator | ✅ Implemented & Live | 2.5s simulator, `UNIQUE(match_id, seq)`, extras & legal overs verified in `cricket-engine.test.ts` |
+| **M3** WebSocket Streaming & Reconnect Replay | ✅ Implemented & Live | Native `ws` `/ws?since=<seq>` with race-safe buffer replay, benchmarked at 50 concurrent clients |
+| **M4** Over Predictions & Live Leaderboard | ✅ Implemented & Live | Over-start lock, `10/3/0` scoring, `409` duplicate prevention verified in `predictions.test.ts` |
+| **M5** Rate-Limited & AI-Moderated Fan Chat | ✅ Implemented & Live | Sliding-window `5 msgs / 10s` (`429`) + 2-layer abuse filter (`422`) verified in unit & contract tests |
+| **M6** Grounded AI Commentary & Ask the Match | ✅ Implemented & Live | Async non-blocking commentary + Fact Ledger + numeric verifier + out-of-scope refusals |
+| **M7** Editorial Responsive UI & Accessibility | ✅ Implemented & Live | Full-width Broadcast Hero + 2-column editorial workspace, light/dark toggle, `aria-live`, keyboard tabs |
+| **G1** Multi-Instance WS Scaling (`RedisPubSubBus`) | ✅ Implemented & Tested | `redis-pubsub.test.ts` + `docker-compose.yml` (`api-1`, `api-2` behind Nginx) |
+| **G2** AI Innings Highlights Summary | ✅ Implemented & Live | Auto-generated on innings completion and broadcast over WebSocket |
+| **Bonus** Offline PWA, Web Push & Voice Q&A | ✅ Implemented & Live | `manifest.webmanifest`, `sw.js`, VAPID Web Push, Web Speech API mic + speech synthesis |
+
+---
+
+## AI Usage Log
+
+- **Tools Used:** AI coding assistants were used as pair-programming tools to accelerate TypeScript scaffolding, CSS layout refinement, and test authoring, with every line reviewed and verified locally and on Render.
+- **What AI Helped Generate:** Initial React components (`Scoreboard`, `ScorecardView`, `PredictionsPanel`, `FanChat`, `AskMatch`), Express routers, SQL schema migrations, and unit/integration test suites.
+- **Manual Reviews, Bug Fixes & Customizations:**
+  - Fixed a live state snapshot bug in `server/src/cricket/engine.ts` where passing `inningsOverride` on regular deliveries cleared `nextPredictableOver` (`"Innings break"` appearing mid-innings).
+  - Replaced generic stacked dark boxes with a custom full-bleed Broadcast Hero, end-of-over commentary summary dividers, two-tone live win predictor bar, and an SVG over-by-over Manhattan chart.
+  - Added varied deterministic commentary templates to avoid repetitive consecutive dot-ball text when running without external LLM keys.
+  - Upgraded `AuthModal` and `Header` so `Sign In` defaults to `Log In`, duplicate `409` signups offer a one-click `Switch to Log In` button, and logging out requires explicit confirmation (`AccountModal`).
+  - Verified all 13 unit/integration/load tests (`npm test`) and tested live production endpoints on Render (`https://krikbuzz-live-gmw2.onrender.com`).
