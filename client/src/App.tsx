@@ -37,14 +37,18 @@ import type {
   ScoreboardSnapshot,
 } from './types/match';
 
-type TabId = 'feed' | 'scorecard' | 'predict' | 'chat' | 'ask';
+type LeftTabId = 'feed' | 'scorecard';
+type RightTabId = 'ask' | 'predict' | 'chat';
 
-const TABS: Array<{ id: TabId; label: string; icon: typeof Activity }> = [
-  { id: 'feed', label: 'Live Feed', icon: Activity },
-  { id: 'scorecard', label: 'Scorecard', icon: ClipboardList },
-  { id: 'predict', label: 'Predict', icon: Trophy },
-  { id: 'chat', label: 'Fan Chat', icon: MessageSquare },
+const LEFT_TABS: Array<{ id: LeftTabId; label: string; icon: typeof Activity }> = [
+  { id: 'feed', label: 'Commentary', icon: Activity },
+  { id: 'scorecard', label: 'Scorecard & Over Graph', icon: ClipboardList },
+];
+
+const RIGHT_TABS: Array<{ id: RightTabId; label: string; icon: typeof Bot }> = [
   { id: 'ask', label: 'Ask AI', icon: Bot },
+  { id: 'predict', label: 'Over Predict', icon: Trophy },
+  { id: 'chat', label: 'Fan Zone', icon: MessageSquare },
 ];
 
 export default function App() {
@@ -58,7 +62,16 @@ export default function App() {
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
   const [myPredictions, setMyPredictions] = useState<PredictionRecord[]>([]);
 
-  const [activeTab, setActiveTab] = useState<TabId>('feed');
+  const [leftTab, setLeftTab] = useState<LeftTabId>('feed');
+  const [rightTab, setRightTab] = useState<RightTabId>('ask');
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      return localStorage.getItem('krikbuzz_theme') === 'dark' ? 'dark' : 'light';
+    } catch {
+      return 'light';
+    }
+  });
+
   const [wsStatus, setWsStatus] = useState<WsConnectionStatus>('connecting');
   const [isOffline, setIsOffline] = useState<boolean>(!navigator.onLine);
   const [loading, setLoading] = useState<boolean>(true);
@@ -76,6 +89,15 @@ export default function App() {
   const [pushToast, setPushToast] = useState<string | null>(null);
 
   const wsRef = useRef<MatchWsClient | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    try {
+      localStorage.setItem('krikbuzz_theme', theme);
+    } catch {
+      // Ignore storage error
+    }
+  }, [theme]);
 
   const refreshMatchExtras = useCallback(async (matchId: string, currentUser: AuthUser | null) => {
     try {
@@ -147,7 +169,6 @@ export default function App() {
             });
           }
 
-          // Refresh full scorecard & predictions when an over completes, wicket falls, or every 3 balls
           if (ball.ballInOver === 6 || ball.isWicket || ball.seq % 3 === 0) {
             void refreshMatchExtras(matchId, getStoredUser());
           }
@@ -246,14 +267,21 @@ export default function App() {
     }
   }
 
-  function handleTabKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    const idx = TABS.findIndex((t) => t.id === activeTab);
-    if (e.key === 'ArrowRight') {
+  function handleLeftKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const idx = LEFT_TABS.findIndex((t) => t.id === leftTab);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      setActiveTab(TABS[(idx + 1) % TABS.length].id);
-    } else if (e.key === 'ArrowLeft') {
+      const next = (idx + (e.key === 'ArrowRight' ? 1 : -1) + LEFT_TABS.length) % LEFT_TABS.length;
+      setLeftTab(LEFT_TABS[next].id);
+    }
+  }
+
+  function handleRightKeyDown(e: KeyboardEvent<HTMLDivElement>) {
+    const idx = RIGHT_TABS.findIndex((t) => t.id === rightTab);
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       e.preventDefault();
-      setActiveTab(TABS[(idx - 1 + TABS.length) % TABS.length].id);
+      const next = (idx + (e.key === 'ArrowRight' ? 1 : -1) + RIGHT_TABS.length) % RIGHT_TABS.length;
+      setRightTab(RIGHT_TABS[next].id);
     }
   }
 
@@ -261,7 +289,7 @@ export default function App() {
   const currentSeq = latestBall?.seq ?? activeMatch?.lastSeq ?? 0;
 
   return (
-    <div className="app-shell">
+    <div>
       <Header
         matches={matches}
         selectedMatchId={selectedMatchId}
@@ -277,94 +305,139 @@ export default function App() {
         }}
         pushEnabled={pushEnabled}
         onEnablePush={() => void handleEnablePush()}
+        theme={theme}
+        onToggleTheme={() => setTheme((t) => (t === 'light' ? 'dark' : 'light'))}
       />
 
       {isOffline && (
         <div className="offline-banner" role="status">
-          <WifiOff size={16} aria-hidden="true" />
-          <span>Offline PWA mode — showing last synced live scorecard &amp; ball feed.</span>
+          <WifiOff size={15} aria-hidden="true" />
+          <span>Offline mode — showing last synced live scorecard &amp; ball feed.</span>
         </div>
       )}
 
+      <Scoreboard
+        scoreboard={scoreboard}
+        latestBall={latestBall}
+        oversLimit={activeMatch?.oversLimit ?? 10}
+        loading={loading}
+      />
+
       {pushToast && (
-        <div className="alert-success" role="status">
-          {pushToast}
+        <div style={{ maxWidth: 1280, margin: '12px auto 0', padding: '0 20px' }}>
+          <div className="alert-success" role="status">
+            {pushToast}
+          </div>
         </div>
       )}
 
       {user?.role === 'admin' && <AdminPanel matchId={selectedMatchId} />}
 
-      <main>
-        <Scoreboard scoreboard={scoreboard} latestBall={latestBall} loading={loading} />
+      <main className="workspace">
+        <div className="workspace-grid">
+          <div>
+            <div
+              className="underline-tabs"
+              role="tablist"
+              aria-label="Match commentary and scorecard"
+              onKeyDown={handleLeftKeyDown}
+            >
+              {LEFT_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const selected = leftTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${tab.id}`}
+                    aria-selected={selected}
+                    aria-controls={`panel-${tab.id}`}
+                    tabIndex={selected ? 0 : -1}
+                    className="utab-btn"
+                    onClick={() => setLeftTab(tab.id)}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-        <div
-          className="tabs-bar"
-          role="tablist"
-          aria-label="Match sections"
-          onKeyDown={handleTabKeyDown}
-        >
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const selected = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                id={`tab-${tab.id}`}
-                aria-selected={selected}
-                aria-controls={`panel-${tab.id}`}
-                tabIndex={selected ? 0 : -1}
-                className="tab-btn"
-                onClick={() => setActiveTab(tab.id)}
-              >
-                <Icon size={15} aria-hidden="true" />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+            <div id={`panel-${leftTab}`} role="tabpanel" aria-labelledby={`tab-${leftTab}`}>
+              {leftTab === 'feed' && (
+                <CommentaryFeed
+                  balls={balls}
+                  summaries={summaries}
+                  loading={loading}
+                  error={feedError}
+                  onRetry={() => void hydrateMatch(selectedMatchId, user)}
+                />
+              )}
 
-        <div id={`panel-${activeTab}`} role="tabpanel" aria-labelledby={`tab-${activeTab}`}>
-          {activeTab === 'feed' && (
-            <CommentaryFeed
-              balls={balls}
-              summaries={summaries}
-              loading={loading}
-              error={feedError}
-              onRetry={() => void hydrateMatch(selectedMatchId, user)}
-            />
-          )}
+              {leftTab === 'scorecard' && <ScorecardView match={activeMatch} balls={balls} />}
+            </div>
+          </div>
 
-          {activeTab === 'scorecard' && <ScorecardView match={activeMatch} />}
+          <aside className="right-column" aria-label="Interactive AI, Predictions and Fan Chat">
+            <div
+              className="underline-tabs"
+              role="tablist"
+              aria-label="Interactive fan and AI tools"
+              onKeyDown={handleRightKeyDown}
+            >
+              {RIGHT_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const selected = rightTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${tab.id}`}
+                    aria-selected={selected}
+                    aria-controls={`panel-${tab.id}`}
+                    tabIndex={selected ? 0 : -1}
+                    className="utab-btn"
+                    onClick={() => setRightTab(tab.id)}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
 
-          {activeTab === 'predict' && (
-            <PredictionsPanel
-              matchId={selectedMatchId}
-              scoreboard={scoreboard}
-              user={user}
-              myPredictions={myPredictions}
-              leaderboard={leaderboard}
-              onPredictionSubmitted={() => void refreshMatchExtras(selectedMatchId, user)}
-              onRequireAuth={() => setAuthOpen(true)}
-            />
-          )}
+            <div id={`panel-${rightTab}`} role="tabpanel" aria-labelledby={`tab-${rightTab}`}>
+              {rightTab === 'ask' && <AskMatch matchId={selectedMatchId} />}
 
-          {activeTab === 'chat' && (
-            <FanChat
-              matchId={selectedMatchId}
-              messages={chatMessages}
-              user={user}
-              onRequireAuth={() => setAuthOpen(true)}
-              onMessageAccepted={(msg) =>
-                setChatMessages((prev) =>
-                  prev.some((m) => m.id === msg.id) ? prev : [...prev.slice(-79), msg]
-                )
-              }
-            />
-          )}
+              {rightTab === 'predict' && (
+                <PredictionsPanel
+                  matchId={selectedMatchId}
+                  scoreboard={scoreboard}
+                  user={user}
+                  myPredictions={myPredictions}
+                  leaderboard={leaderboard}
+                  onPredictionSubmitted={() => void refreshMatchExtras(selectedMatchId, user)}
+                  onRequireAuth={() => setAuthOpen(true)}
+                />
+              )}
 
-          {activeTab === 'ask' && <AskMatch matchId={selectedMatchId} />}
+              {rightTab === 'chat' && (
+                <FanChat
+                  matchId={selectedMatchId}
+                  messages={chatMessages}
+                  user={user}
+                  onRequireAuth={() => setAuthOpen(true)}
+                  onMessageAccepted={(msg) =>
+                    setChatMessages((prev) =>
+                      prev.some((m) => m.id === msg.id) ? prev : [...prev.slice(-79), msg]
+                    )
+                  }
+                />
+              )}
+            </div>
+          </aside>
         </div>
       </main>
 

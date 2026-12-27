@@ -45,7 +45,7 @@ export function FanChat({
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.status === 422) {
-          setError(`Blocked by AI moderation (422): ${err.message}`);
+          setError(`Blocked by moderation (422): ${err.message}`);
         } else if (err.status === 429) {
           setError(`Slow down (429): ${err.message}`);
         } else {
@@ -60,11 +60,11 @@ export function FanChat({
   }
 
   return (
-    <section className="card" aria-label="Realtime fan chat">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <h2 style={{ margin: 0, fontSize: '1rem' }}>Live Fan Chat</h2>
-        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-          AI Moderated · Max 5 msgs / 10s
+    <section aria-label="Realtime fan chat">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+        <h2 style={{ margin: 0, fontSize: '0.98rem' }}>Fan Chat</h2>
+        <span style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>
+          Moderated · 5 msgs / 10s
         </span>
       </div>
 
@@ -76,15 +76,15 @@ export function FanChat({
 
       <div className="chat-box" aria-live="polite">
         {messages.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: '16px 0' }}>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', margin: '14px 0' }}>
             No messages yet — cheer for your team!
           </p>
         ) : (
           messages.map((m) => (
-            <div className="chat-msg" key={m.id}>
+            <div className="chat-bubble" key={m.id}>
               <div className="chat-author">
                 {m.userName}
-                {m.userRole === 'admin' ? ' (Admin)' : ''}
+                {m.userRole === 'admin' ? ' · Admin' : ''}
               </div>
               <div style={{ fontSize: '0.88rem' }}>{m.text}</div>
             </div>
@@ -102,7 +102,7 @@ export function FanChat({
           className="text-input"
           type="text"
           maxLength={280}
-          placeholder={user ? 'Cheer on the match...' : 'Sign in to join fan chat...'}
+          placeholder={user ? 'Cheer on the match...' : 'Sign in to chat...'}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

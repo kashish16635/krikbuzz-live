@@ -1,4 +1,4 @@
-import { Mic, MicOff, Send, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Mic, MicOff, Send, ShieldCheck, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api, ApiError } from '../lib/api';
 
@@ -26,10 +26,9 @@ interface SpeechRecognitionInstance {
 }
 
 const SAMPLE_QUESTIONS = [
+  'What is the current score and run rate?',
   'Who is the top scorer?',
   'Who has the most wickets?',
-  'What is the current score and run rate?',
-  'Who hit the most sixes?',
   'What is the weather at the stadium?',
 ];
 
@@ -83,7 +82,7 @@ export function AskMatch({ matchId }: AskMatchProps) {
         window.speechSynthesis.speak(utter);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to ask match right now.');
+      setError(err instanceof ApiError ? err.message : 'Unable to reach match analyst.');
     } finally {
       setLoading(false);
     }
@@ -91,7 +90,7 @@ export function AskMatch({ matchId }: AskMatchProps) {
 
   function toggleVoiceInput() {
     if (!speechCtor) {
-      setError('Voice input requires Chrome or Edge Web Speech API support.');
+      setError('Voice input requires Chrome or Edge.');
       return;
     }
 
@@ -133,9 +132,9 @@ export function AskMatch({ matchId }: AskMatchProps) {
   }
 
   return (
-    <section className="card" aria-label="Ask the match AI analyst">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-        <h2 style={{ margin: 0, fontSize: '1rem' }}>Ask the Match (Grounded AI)</h2>
+    <section aria-label="Ask the match AI analyst">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <h2 style={{ margin: 0, fontSize: '0.98rem' }}>Ask anything about this match</h2>
         <button
           type="button"
           className="pill-btn"
@@ -144,12 +143,12 @@ export function AskMatch({ matchId }: AskMatchProps) {
           aria-label="Toggle voice read-aloud for answers"
         >
           {speakReplies ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
-          <span>{speakReplies ? 'Voice Out On' : 'Voice Out Off'}</span>
+          <span>{speakReplies ? 'Voice On' : 'Voice'}</span>
         </button>
       </div>
 
-      <p style={{ margin: '0 0 10px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-        Strictly grounded in persisted deliveries — zero invented numbers, and refuses missing data.
+      <p style={{ margin: '0 0 12px', fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+        Answers come straight from recorded deliveries—no guessed stats.
       </p>
 
       <div className="chip-row">
@@ -172,7 +171,7 @@ export function AskMatch({ matchId }: AskMatchProps) {
         </div>
       )}
 
-      <form className="input-row" onSubmit={handleForm} style={{ marginBottom: 12 }}>
+      <form className="input-row" onSubmit={handleForm} style={{ marginBottom: 14 }}>
         <label htmlFor="ask-match-input" className="sr-only">
           Ask a question about the match
         </label>
@@ -189,10 +188,9 @@ export function AskMatch({ matchId }: AskMatchProps) {
           className={`pill-btn ${listening ? 'pill-btn-primary' : ''}`}
           onClick={toggleVoiceInput}
           aria-label={listening ? 'Stop listening' : 'Voice Ask the Match'}
-          title="Voice Ask the Match"
+          title="Ask by voice"
         >
           {listening ? <MicOff size={15} aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
-          <span>{listening ? 'Listening...' : 'Voice'}</span>
         </button>
         <button type="submit" className="pill-btn pill-btn-primary" disabled={loading}>
           <Send size={15} aria-hidden="true" />
@@ -200,19 +198,30 @@ export function AskMatch({ matchId }: AskMatchProps) {
         </button>
       </form>
 
-      <div className="feed-list">
-        {turns.map((t) => (
-          <div className="chat-msg" key={t.id}>
-            <div style={{ fontSize: '0.8rem', color: 'var(--sky)', fontWeight: 700, marginBottom: 4 }}>
-              Q: {t.question}
+      {turns.length === 0 ? (
+        <p style={{ fontSize: '0.83rem', color: 'var(--text-muted)', marginTop: 12 }}>
+          Try any quick question above—including the weather one to see how unrecorded questions are handled.
+        </p>
+      ) : (
+        <div>
+          {turns.map((t) => (
+            <div className="qa-item" key={t.id}>
+              <div style={{ fontSize: '0.82rem', color: 'var(--brand-dark)', fontWeight: 700, marginBottom: 4 }}>
+                {t.question}
+              </div>
+              <div style={{ fontSize: '0.9rem', lineHeight: 1.5 }}>{t.answer}</div>
+              <div className={`qa-tag ${t.refused ? 'refused' : ''}`}>
+                {t.refused ? (
+                  <AlertTriangle size={12} aria-hidden="true" />
+                ) : (
+                  <ShieldCheck size={12} color="var(--brand)" aria-hidden="true" />
+                )}
+                <span>{t.refused ? 'Out of match scope' : 'Verified from live ball data'}</span>
+              </div>
             </div>
-            <div style={{ fontSize: '0.9rem', lineHeight: 1.45 }}>{t.answer}</div>
-            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4 }}>
-              Verified source: {t.source} {t.refused ? '· Guardrail Refusal' : '· Grounded'}
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

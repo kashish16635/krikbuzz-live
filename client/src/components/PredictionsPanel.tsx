@@ -58,7 +58,7 @@ export function PredictionsPanel({
       });
       setFeedback({
         kind: 'success',
-        text: `Locked in "${bucket}" runs for Innings ${activeInnings}, Over ${openOver}!`,
+        text: `Locked "${bucket}" runs for Innings ${activeInnings}, Over ${openOver}!`,
       });
       onPredictionSubmitted();
     } catch (err) {
@@ -70,13 +70,11 @@ export function PredictionsPanel({
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      <section className="card" aria-label="Over predictions">
-        <h2 style={{ margin: '0 0 6px', fontSize: '1rem' }}>
-          Predict Next Over Runs
-        </h2>
-        <p style={{ margin: '0 0 10px', fontSize: '0.84rem', color: 'var(--text-muted)' }}>
-          10 pts for exact bucket · 3 pts for adjacent bucket · Locked the moment the over begins.
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <section aria-label="Over predictions">
+        <h2 style={{ margin: '0 0 6px', fontSize: '0.98rem' }}>Predict Next Over</h2>
+        <p style={{ margin: '0 0 10px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          +10 pts exact · +3 pts adjacent · Locks when the over starts.
         </p>
 
         {feedback && (
@@ -86,16 +84,16 @@ export function PredictionsPanel({
         )}
 
         {openOver === null ? (
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-            No upcoming over open right now (waiting for next innings/cycle).
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+            Waiting for next innings or match cycle...
           </div>
         ) : (
           <div>
-            <div style={{ fontSize: '0.88rem', marginBottom: 6 }}>
+            <div style={{ fontSize: '0.85rem', marginBottom: 6 }}>
               Open now: <strong>Innings {activeInnings} · Over {openOver}</strong>
               {currentPick && (
-                <span style={{ color: 'var(--emerald)', marginLeft: 8 }}>
-                  (Your pick: {currentPick.bucket})
+                <span style={{ color: 'var(--brand-dark)', fontWeight: 700, marginLeft: 8 }}>
+                  ({currentPick.bucket} picked)
                 </span>
               )}
             </div>
@@ -120,9 +118,9 @@ export function PredictionsPanel({
         )}
 
         {myPredictions.length > 0 && (
-          <div style={{ marginTop: 12 }}>
-            <h3 style={{ margin: '0 0 6px', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-              Your Recent Predictions
+          <div style={{ marginTop: 14 }}>
+            <h3 style={{ margin: '0 0 6px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+              Your Picks
             </h3>
             <div className="table-wrap">
               <table className="stats-table">
@@ -131,18 +129,18 @@ export function PredictionsPanel({
                     <th>Over</th>
                     <th>Pick</th>
                     <th>Actual</th>
-                    <th>Points</th>
+                    <th>Pts</th>
                   </tr>
                 </thead>
                 <tbody>
                   {myPredictions.slice(0, 6).map((p) => (
                     <tr key={p.id}>
-                      <td>
-                        In{p.innings} · Ov {p.over}
+                      <td className="mono">
+                        In{p.innings}·{p.over}
                       </td>
                       <td>{p.bucket}</td>
-                      <td>{p.actualRuns !== null ? `${p.actualRuns} runs` : 'Pending'}</td>
-                      <td>
+                      <td>{p.actualRuns !== null ? `${p.actualRuns}r` : 'Pending'}</td>
+                      <td className="mono">
                         <strong>{p.points !== null ? `+${p.points}` : '—'}</strong>
                       </td>
                     </tr>
@@ -154,15 +152,15 @@ export function PredictionsPanel({
         )}
       </section>
 
-      <section className="card" aria-label="Prediction leaderboard">
+      <section aria-label="Prediction leaderboard" style={{ paddingTop: 14, borderTop: '1px solid var(--border)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-          <Trophy size={16} color="#fbbf24" aria-hidden="true" />
-          <h2 style={{ margin: 0, fontSize: '1rem' }}>Live Leaderboard</h2>
+          <Trophy size={16} color="var(--accent-gold)" aria-hidden="true" />
+          <h2 style={{ margin: 0, fontSize: '0.98rem' }}>Fan Leaderboard</h2>
         </div>
 
         {leaderboard.length === 0 ? (
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.86rem', margin: 0 }}>
-            No scored predictions yet. Pick the next over bucket above to enter the rankings!
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', margin: 0 }}>
+            No scored overs yet—lock a pick above to join!
           </p>
         ) : (
           <div className="table-wrap">
@@ -173,20 +171,20 @@ export function PredictionsPanel({
                   <th>Fan</th>
                   <th>Exact</th>
                   <th>Close</th>
-                  <th>Points</th>
+                  <th>Pts</th>
                 </tr>
               </thead>
               <tbody>
                 {leaderboard.map((entry) => (
                   <tr key={entry.userId}>
-                    <td>
+                    <td className="mono">
                       <strong>#{entry.rank}</strong>
                     </td>
                     <td>{entry.userName}</td>
-                    <td>{entry.exactHits}</td>
-                    <td>{entry.closeHits}</td>
-                    <td>
-                      <strong style={{ color: 'var(--emerald)' }}>{entry.points}</strong>
+                    <td className="mono">{entry.exactHits}</td>
+                    <td className="mono">{entry.closeHits}</td>
+                    <td className="mono">
+                      <strong style={{ color: 'var(--brand-dark)' }}>{entry.points}</strong>
                     </td>
                   </tr>
                 ))}

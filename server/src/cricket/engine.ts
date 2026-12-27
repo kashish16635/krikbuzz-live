@@ -360,8 +360,15 @@ function formatDeterministicCommentary(params: {
   overLabel: string;
 }): string {
   const { batter, bowler, runs, batterRuns, extraType, isWicket, wicketType, overLabel } = params;
+  const seed = overLabel.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0) + runs;
+
   if (isWicket) {
-    return `${overLabel}: WICKET! ${bowler} strikes — ${batter} is ${wicketType || 'out'}!`;
+    const lines = [
+      `${overLabel}: WICKET! ${bowler} strikes — ${batter} is ${wicketType || 'out'}!`,
+      `${overLabel}: OUT! Big breakthrough by ${bowler}, ${batter} departs (${wicketType || 'caught'}).`,
+      `${overLabel}: GONE! ${bowler} outfoxes ${batter} — ${wicketType || 'out'}!`,
+    ];
+    return lines[seed % lines.length];
   }
   if (extraType === 'wd') {
     return `${overLabel}: Wide down the leg side by ${bowler}, ${runs} extra run${runs > 1 ? 's' : ''}.`;
@@ -369,16 +376,40 @@ function formatDeterministicCommentary(params: {
   if (extraType === 'nb') {
     return `${overLabel}: No-ball from ${bowler}! ${batterRuns > 0 ? `${batter} punishes it for ${batterRuns}!` : 'Free hit coming up.'}`;
   }
+  if (extraType === 'b' || extraType === 'lb') {
+    return `${overLabel}: ${extraType === 'b' ? 'Bye' : 'Leg-bye'} — batters steal ${runs} run${runs > 1 ? 's' : ''}.`;
+  }
   if (batterRuns === 6) {
-    return `${overLabel}: MAXIMUM! ${batter} launches ${bowler} deep into the stands for 6!`;
+    const lines = [
+      `${overLabel}: MAXIMUM! ${batter} launches ${bowler} deep into the stands for 6!`,
+      `${overLabel}: HUGE SIX! ${batter} gets right under ${bowler} and clears the ropes!`,
+      `${overLabel}: CLEAN HIT! ${batter} sends ${bowler} sailing over long-on for 6!`,
+    ];
+    return lines[seed % lines.length];
   }
   if (batterRuns === 4) {
-    return `${overLabel}: Cracking boundary! ${batter} threads the gap off ${bowler} for 4.`;
+    const lines = [
+      `${overLabel}: Cracking boundary! ${batter} threads the gap off ${bowler} for 4.`,
+      `${overLabel}: FOUR! ${batter} leans into the drive and races it past cover off ${bowler}.`,
+      `${overLabel}: Crisp timing! ${batter} finds the fence off ${bowler} for 4 runs.`,
+    ];
+    return lines[seed % lines.length];
   }
   if (runs === 0) {
-    return `${overLabel}: Tight delivery from ${bowler}, ${batter} defends solidly for a dot ball.`;
+    const lines = [
+      `${overLabel}: Tight delivery from ${bowler}, ${batter} defends solidly for a dot ball.`,
+      `${overLabel}: Good length by ${bowler}, punched straight to the fielder — no run.`,
+      `${overLabel}: Dot ball! ${bowler} keeps ${batter} quiet with sharp seam movement.`,
+      `${overLabel}: Watchful from ${batter}, lets ${bowler}'s delivery go safely through.`,
+    ];
+    return lines[seed % lines.length];
   }
-  return `${overLabel}: ${batter} works ${bowler} away for ${runs} run${runs > 1 ? 's' : ''}.`;
+  const lines = [
+    `${overLabel}: ${batter} works ${bowler} away for ${runs} run${runs > 1 ? 's' : ''}.`,
+    `${overLabel}: Smart rotation — ${batter} tucks ${bowler} into the gap for ${runs}.`,
+    `${overLabel}: Placed softly off ${bowler}, quick ${runs} run${runs > 1 ? 's' : ''} taken by ${batter}.`,
+  ];
+  return lines[seed % lines.length];
 }
 
 function computeTickerLabel(input: {
@@ -626,7 +657,7 @@ export function applyBall(
       overLabel,
     });
 
-  const ballSnapshot = buildScoreboardSnapshot(state, inn);
+  const ballSnapshot = buildScoreboardSnapshot(state);
 
   return {
     nextState: state,
