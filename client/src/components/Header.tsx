@@ -1,4 +1,4 @@
-import { Bell, LogIn, LogOut, Moon, ShieldCheck, Sun, WifiOff } from 'lucide-react';
+import { Bell, LogIn, Moon, ShieldCheck, Sun, User, WifiOff } from 'lucide-react';
 import type { WsConnectionStatus } from '../lib/wsClient';
 import type { AuthUser, MatchSummary } from '../types/match';
 
@@ -10,7 +10,7 @@ interface HeaderProps {
   lastSeq: number;
   user: AuthUser | null;
   onOpenAuth(): void;
-  onLogout(): void;
+  onOpenAccount(): void;
   pushEnabled: boolean;
   onEnablePush(): void;
   theme: 'light' | 'dark';
@@ -25,7 +25,7 @@ export function Header({
   lastSeq,
   user,
   onOpenAuth,
-  onLogout,
+  onOpenAccount,
   pushEnabled,
   onEnablePush,
   theme,
@@ -110,12 +110,15 @@ export function Header({
             <button
               type="button"
               className="nav-btn"
-              onClick={onLogout}
-              aria-label={`Log out ${user.name}`}
+              onClick={onOpenAccount}
+              aria-label={`Account options for ${user.name}`}
             >
-              {user.role === 'admin' && <ShieldCheck size={14} aria-hidden="true" />}
+              {user.role === 'admin' ? (
+                <ShieldCheck size={14} aria-hidden="true" />
+              ) : (
+                <User size={14} aria-hidden="true" />
+              )}
               <span>{user.name}</span>
-              <LogOut size={14} aria-hidden="true" />
             </button>
           ) : (
             <button type="button" className="nav-btn nav-btn-accent" onClick={onOpenAuth}>

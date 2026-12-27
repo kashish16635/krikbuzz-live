@@ -38,7 +38,7 @@ export function createAuthRouter(db: DbClient, config: AppConfig): Router {
       email,
     ]);
     if (existing) {
-      res.status(409).json({ error: 'An account with this email already exists.' });
+      res.status(409).json({ error: 'Account already exists with this email. Please log in instead.' });
       return;
     }
 

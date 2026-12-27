@@ -9,7 +9,7 @@ import {
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { AdminPanel } from './components/AdminPanel';
 import { AskMatch } from './components/AskMatch';
-import { AuthModal } from './components/AuthModal';
+import { AccountModal, AuthModal } from './components/AuthModal';
 import { CommentaryFeed } from './components/CommentaryFeed';
 import { FanChat } from './components/FanChat';
 import { Header } from './components/Header';
@@ -79,6 +79,7 @@ export default function App() {
 
   const [user, setUser] = useState<AuthUser | null>(() => getStoredUser());
   const [authOpen, setAuthOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [pushEnabled, setPushEnabled] = useState(
     typeof Notification !== 'undefined' && Notification.permission === 'granted'
   );
@@ -298,11 +299,7 @@ export default function App() {
         lastSeq={currentSeq}
         user={user}
         onOpenAuth={() => setAuthOpen(true)}
-        onLogout={() => {
-          clearAuthSession();
-          setUser(null);
-          setMyPredictions([]);
-        }}
+        onOpenAccount={() => setAccountOpen(true)}
         pushEnabled={pushEnabled}
         onEnablePush={() => void handleEnablePush()}
         theme={theme}
@@ -447,6 +444,17 @@ export default function App() {
         onSuccess={(loggedInUser) => {
           setUser(loggedInUser);
           void refreshMatchExtras(selectedMatchId, loggedInUser);
+        }}
+      />
+
+      <AccountModal
+        open={accountOpen}
+        user={user}
+        onClose={() => setAccountOpen(false)}
+        onConfirmLogout={() => {
+          clearAuthSession();
+          setUser(null);
+          setMyPredictions([]);
         }}
       />
     </div>

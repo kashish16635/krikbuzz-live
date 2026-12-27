@@ -1,5 +1,5 @@
-const SHELL_CACHE = 'krikbuzz-shell-v3';
-const API_CACHE = 'krikbuzz-api-v3';
+const SHELL_CACHE = 'krikbuzz-shell-v4';
+const API_CACHE = 'krikbuzz-api-v4';
 const SHELL_URLS = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
